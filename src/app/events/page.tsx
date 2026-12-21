@@ -3,6 +3,7 @@ import { MainLayout } from "../components/mainLayout/MainLayout";
 import { contentfulService } from "../networkCalls/contentful/contentfulService";
 import { ParsedEvent } from "../networkCalls/contentful/contentfulServices.types";
 import { sortEventsByTime } from "../helpers/sortEventsByTime";
+import { logError } from "../utils/logError";
 import { Suspense } from "react";
 import { SuspenseFallback } from "../components/SuspenseFallback/SuspenseFallback";
 import { default as dynamicImport } from "next/dynamic";
@@ -24,14 +25,14 @@ export default async function Events() {
   try {
     eventData = await contentful.getEvents();
   } catch (error) {
-    console.error('Error fetching events with DB integration:', error);
+    logError('events page: getEvents failed', error);
     dbError = true;
     
     // Fallback: Get events without DB integration
     try {
       eventData = await contentful.getEventsWithoutDB();
     } catch (fallbackError) {
-      console.error('Critical error: Failed to fetch events even without DB:', fallbackError);
+      logError('events page: fallback getEventsWithoutDB failed, rendering with no events', fallbackError);
       eventData = []; // Empty array as last resort
     }
   }

@@ -1,6 +1,7 @@
 import { MainLayout } from "@/app/components/mainLayout/MainLayout";
 import { isEventInThePast } from "@/app/helpers/sortEventsByTime";
 import { contentfulService } from "@/app/networkCalls/contentful/contentfulService";
+import { logError } from "@/app/utils/logError";
 import { headers } from "next/headers";
 import { eventPageLinks } from "./EventPage.constants";
 import { ParsedEvent } from "@/app/networkCalls/contentful/contentfulServices.types";
@@ -35,12 +36,12 @@ export default async function EventPage() {
       // If we got here, DB connection worked, use the enhanced data
       eventData = dbEventData;
     } catch (dbErr) {
-      console.error('Error fetching events with DB integration:', dbErr);
+      logError('event page: getEvents failed', dbErr);
       dbError = true;
       // We already have the fallback data, so continue
     }
   } catch (fallbackError) {
-    console.error('Critical error: Failed to fetch events:', fallbackError);
+    logError('event page: getEventsWithoutDB failed, rendering with no event', fallbackError);
     // We'll handle this case in the UI
   }
   

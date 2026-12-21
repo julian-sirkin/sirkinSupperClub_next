@@ -1,16 +1,14 @@
-import { ParsedEvent, PhotoGalleryResponse } from "./contentfulServices.types"
+import { ParsedEvent } from "./contentfulServices.types"
 import { eventsQuery } from "./graphQL/queries/events"
 import { photoAlbumQuery } from "./graphQL/queries/photoAlbum"
 import { parseEvents } from "./parsers/parseEvents"
 import { parsePhotoGallery } from "./parsers/parsePhotoGallery"
+import { postContentfulQuery } from "./postContentfulQuery"
 import { getTicketsByIdAndEvent } from "@/app/api/queries/select"
+import { logError } from "@/app/utils/logError"
 
 export const contentfulService = () => {
     const contentfulEndpoint = process.env.CONTENTFUL_GRAPHQL_ENDPOINT
-    type GraphQLResponse = {
-        data?: any
-        errors?: { message: string }[]
-    }
     
     // Log endpoint info (masked for security)
     if (contentfulEndpoint) {
@@ -21,103 +19,61 @@ export const contentfulService = () => {
         
         console.log(`🔵 [Contentful] ${envType}`);
     } else {
-        console.warn('[Contentful] ⚠️  No CONTENTFUL_GRAPHQL_ENDPOINT found');
+        logError('contentful.config', new Error('CONTENTFUL_GRAPHQL_ENDPOINT is not set'));
     }
 
     const getPhotoGallery = async () => {
-        const requestBody = JSON.stringify({query: photoAlbumQuery})
-
-        if (contentfulEndpoint) {
-            const fetchOptions = {
-                method: "POST",
-                headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${process.env.CONTENTFUL_DELIVERY_TOKEN}`
-                },
-                body: requestBody
-            }
-
-            const response = await fetch(contentfulEndpoint, fetchOptions)
-            const decodedResponse: {data: PhotoGalleryResponse} = await response.json()
-            return await parsePhotoGallery(decodedResponse.data)
-        } else {
+        if (!contentfulEndpoint) {
             return []
         }
+
+        const decodedResponse = await postContentfulQuery("contentful.getPhotoGallery", contentfulEndpoint, photoAlbumQuery)
+        return await parsePhotoGallery(decodedResponse.data)
     }
 
     const getEvents = async (): Promise<ParsedEvent[]> => {
-        const requestBody = JSON.stringify({query: eventsQuery})
-
-        if (contentfulEndpoint) {
-            const fetchOptions: RequestInit = {
-                method: "POST",
-                headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${process.env.CONTENTFUL_DELIVERY_TOKEN}`
-                },
-                body: requestBody,
-                cache: "no-store"
-            }
-
-            const response = await fetch(contentfulEndpoint, fetchOptions)
-            const decodedResponse: GraphQLResponse = await response.json()
-            if (decodedResponse?.errors?.length) {
-                console.error("[Contentful] GraphQL errors in getEvents:", decodedResponse.errors);
-            }
-            if (decodedResponse?.data?.eventTypeCollection) {
-                const parsedEvents = parseEvents(decodedResponse.data.eventTypeCollection)
-                console.log(`[Contentful] getEvents fetched ${decodedResponse.data.eventTypeCollection.items?.length ?? 0} events`);
-                return await updateTicketsAvailability(parsedEvents)
-            } else {
-                console.warn("[Contentful] getEvents returned no eventTypeCollection data");
-                return parseEvents(null)
-            }
-        } else {
+        if (!contentfulEndpoint) {
             return []
         }
+
+        const decodedResponse = await postContentfulQuery("contentful.getEvents", contentfulEndpoint, eventsQuery, "no-store")
+
+        if (decodedResponse?.data?.eventTypeCollection) {
+            const parsedEvents = parseEvents(decodedResponse.data.eventTypeCollection)
+            console.log(`[Contentful] getEvents fetched ${decodedResponse.data.eventTypeCollection.items?.length ?? 0} events`);
+            return await updateTicketsAvailability(parsedEvents)
+        }
+
+        logError("contentful.getEvents", new Error("Response had no eventTypeCollection data"))
+        return parseEvents(null)
     }
 
     const getEventsWithoutDB = async (): Promise<ParsedEvent[]> => {
-        const requestBody = JSON.stringify({query: eventsQuery})
-
-        if (contentfulEndpoint) {
-            const fetchOptions: RequestInit = {
-                method: "POST",
-                headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${process.env.CONTENTFUL_DELIVERY_TOKEN}`
-                },
-                body: requestBody,
-                cache: "no-store"
-            }
-
-            const response = await fetch(contentfulEndpoint, fetchOptions)
-            const decodedResponse: GraphQLResponse = await response.json()
-            if (decodedResponse?.errors?.length) {
-                console.error("[Contentful] GraphQL errors in getEventsWithoutDB:", decodedResponse.errors);
-            }
-            if (decodedResponse?.data?.eventTypeCollection) {
-                const events = decodedResponse.data.eventTypeCollection
-                
-                // Log just event count and titles
-                console.log(`Fetched ${events.items.length} events from Contentful:`, 
-                    events.items.map((e: { title: string }) => e.title).join(', '));
-                
-                const parsedEvents = parseEvents(events)
-                return parsedEvents
-            } else {
-                return parseEvents(null)
-            }
-        } else {
+        if (!contentfulEndpoint) {
             return []
         }
+
+        const decodedResponse = await postContentfulQuery("contentful.getEventsWithoutDB", contentfulEndpoint, eventsQuery, "no-store")
+
+        if (decodedResponse?.data?.eventTypeCollection) {
+            const events = decodedResponse.data.eventTypeCollection
+            
+            // Log just event count and titles
+            console.log(`Fetched ${events.items.length} events from Contentful:`, 
+                events.items.map((e: { title: string }) => e.title).join(', '));
+            
+            return parseEvents(events)
+        }
+
+        logError("contentful.getEventsWithoutDB", new Error("Response had no eventTypeCollection data"))
+        return parseEvents(null)
     }
 
     const updateTicketsAvailability = async (parsedEvents: ParsedEvent[]): Promise<ParsedEvent[]> => {
         try {
             // If there's no database connection, just return the events
             if (!process.env.TURSO_CONNECTION_URL || !process.env.TURSO_AUTH_TOKEN) {
-                console.warn('Database connection credentials missing, skipping ticket availability update');
+                logError('contentful.updateTicketsAvailability', new Error('Database connection credentials missing, skipping ticket availability update'));
                 return parsedEvents;
             }
 
@@ -147,7 +103,7 @@ export const contentfulService = () => {
                 })
             }))
         } catch (error) {
-            console.error('Error updating ticket availability:', error)
+            logError('contentful.updateTicketsAvailability', error)
             // Return the original events without DB integration as a fallback
             return parsedEvents
         }
