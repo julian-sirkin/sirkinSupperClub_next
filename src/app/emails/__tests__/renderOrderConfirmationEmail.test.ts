@@ -78,8 +78,16 @@ describe("renderOrderConfirmationEmail", () => {
 
     expect(html).toContain("https://venmo.com/julian-sirkin");
     expect(html).toContain("mailto:sirkinsupperclub@gmail.com");
-    expect(html).toContain("Zelle me at (781)-974-2970");
+    expect(html).toContain("Zelle to (781)-974-2970");
     expect(html).toContain("match the name on the payment with the name on your reservation");
+  });
+
+  it("lists Zelle before Venmo in the payment instructions", () => {
+    const { html } = renderWithDefaults();
+    const paymentLine = html.slice(html.indexOf("Payment:"));
+
+    expect(paymentLine.indexOf("Zelle")).toBeGreaterThan(-1);
+    expect(paymentLine.indexOf("Zelle")).toBeLessThan(paymentLine.indexOf("Venmo"));
   });
 
   it("resolves tokens in the subject line", () => {

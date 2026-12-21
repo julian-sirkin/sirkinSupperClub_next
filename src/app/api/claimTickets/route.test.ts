@@ -94,7 +94,7 @@ describe("POST /api/claimTickets presale password validation", () => {
           contentfulEventId: "event-1",
           presaleEnabled: true,
           presalePassword: "correct-password",
-          presaleEndsAt: new Date("2026-12-01T00:00:00.000Z"),
+          presaleEndsAt: new Date("2099-12-01T00:00:00.000Z"),
         },
       ]),
     });
