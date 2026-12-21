@@ -1,4 +1,7 @@
+import { BLOCKS, Document } from "@contentful/rich-text-types"
 import { ContentfulEventResponse, ParsedEvent, ParsedTicket, UnparsedTickets } from "../contentfulServices.types"
+
+const emptyRichText = (): Document => ({ nodeType: BLOCKS.DOCUMENT, data: {}, content: [] })
 
 export const parseEvents = (eventData: ContentfulEventResponse | null): ParsedEvent[] => {
     if (eventData === null) {
@@ -14,10 +17,10 @@ export const parseEvents = (eventData: ContentfulEventResponse | null): ParsedEv
             presalePassword: event.presalePassword ?? null,
             presaleEndsAt: event.presaleEndsAt ? new Date(event.presaleEndsAt) : null,
             price: event.price,
-            menu: event.menu.json,
+            menu: event.menu?.json ?? emptyRichText(),
             shortDescription: event.shortDescription,
             tickets: parseTickets(event.ticketsCollection, event.price),
-            longDescription: event.longDescription.json
+            longDescription: event.longDescription?.json ?? emptyRichText()
         }
     ))
 }
