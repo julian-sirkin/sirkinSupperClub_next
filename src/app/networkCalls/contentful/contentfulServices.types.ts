@@ -74,11 +74,11 @@ export type ContentfulEventResponse= {
     presalePassword?: string | null
     presaleEndsAt?: string | null
     ticketsCollection: UnparsedTickets
-    menu: {
+    menu?: {
         json: Document
-    }
-    longDescription: {
+    } | null
+    longDescription?: {
         json: Document
-    }
+    } | null
     }[]
 }
