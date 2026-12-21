@@ -1,6 +1,7 @@
 import { formatSeatingTime } from "@/app/emails/orderSummary";
 import { CONTACT_EMAIL, INSTAGRAM_URL, VENMO_URL } from "@/app/constants";
 import { CartTicketType } from "@/store/cartStore.types";
+import { ZelleCopyButton } from "../ZelleCopyButton/ZelleCopyButton";
 
 const TicketLine = ({ ticket }: { ticket: CartTicketType }) => {
   const hasAddon =
@@ -67,8 +68,11 @@ export const CheckoutSuccessMessage = ({
         </p>
       </div>
 
+      <h3 className="text-gold font-semibold mb-2">Please complete your payment</h3>
+      <ZelleCopyButton />
+
       <div className="mb-4">
-        <p className="mb-2">Please complete your payment via Venmo:</p>
+        <p className="mb-2">Or pay via Venmo:</p>
         <a
           href={VENMO_URL}
           target="_blank"
