@@ -1,5 +1,5 @@
 import { ParsedEvent } from "./contentfulServices.types"
-import { eventsQuery } from "./graphQL/queries/events"
+import { buildUpcomingEventsQuery, eventsQuery } from "./graphQL/queries/events"
 import { photoAlbumQuery } from "./graphQL/queries/photoAlbum"
 import { parseEvents } from "./parsers/parseEvents"
 import { parsePhotoGallery } from "./parsers/parsePhotoGallery"
@@ -48,12 +48,12 @@ export const contentfulService = () => {
         return parseEvents(null)
     }
 
-    const getEventsWithoutDB = async (): Promise<ParsedEvent[]> => {
+    const fetchEventsWithoutDB = async (context: string, query: string): Promise<ParsedEvent[]> => {
         if (!contentfulEndpoint) {
             return []
         }
 
-        const decodedResponse = await postContentfulQuery("contentful.getEventsWithoutDB", contentfulEndpoint, eventsQuery, "no-store")
+        const decodedResponse = await postContentfulQuery(context, contentfulEndpoint, query, "no-store")
 
         if (decodedResponse?.data?.eventTypeCollection) {
             const events = decodedResponse.data.eventTypeCollection
@@ -65,9 +65,14 @@ export const contentfulService = () => {
             return parseEvents(events)
         }
 
-        logError("contentful.getEventsWithoutDB", new Error("Response had no eventTypeCollection data"))
+        logError(context, new Error("Response had no eventTypeCollection data"))
         return parseEvents(null)
     }
+
+    const getEventsWithoutDB = () => fetchEventsWithoutDB("contentful.getEventsWithoutDB", eventsQuery)
+
+    const getUpcomingEventsWithoutDB = () =>
+        fetchEventsWithoutDB("contentful.getUpcomingEventsWithoutDB", buildUpcomingEventsQuery(new Date()))
 
     const updateTicketsAvailability = async (parsedEvents: ParsedEvent[]): Promise<ParsedEvent[]> => {
         try {
@@ -109,5 +114,5 @@ export const contentfulService = () => {
         }
     }
 
-    return { getPhotoGallery, getEvents, getEventsWithoutDB }
+    return { getPhotoGallery, getEvents, getEventsWithoutDB, getUpcomingEventsWithoutDB }
 }
