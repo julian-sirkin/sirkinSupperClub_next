@@ -1,5 +1,5 @@
-export const eventsQuery = `query fetch{
-    eventTypeCollection(limit:30, order: date_DESC){
+const buildEventsQuery = (whereClause = "") => `query fetch{
+    eventTypeCollection(limit:30, order: date_DESC${whereClause}){
     items{
         _id
         title
@@ -34,3 +34,9 @@ export const eventsQuery = `query fetch{
         }
     }
 }`
+
+export const eventsQuery = buildEventsQuery()
+
+/** Events dated now or later, plus events with no date (treated as upcoming everywhere else). */
+export const buildUpcomingEventsQuery = (now: Date) =>
+    buildEventsQuery(`, where: { OR: [{ date_gte: "${now.toISOString()}" }, { date_exists: false }] }`)
