@@ -1,5 +1,4 @@
 import { contentfulService } from "@/app/networkCalls/contentful/contentfulService";
-import { sortEventsByTime } from "@/app/helpers/sortEventsByTime";
 import { addNewEvent } from "./dbOperations/addNewEvent";
 import { updateExistingEvent } from "./dbOperations/updateExistingEvent";
 import { findEventByContentfulId } from "@/app/api/queries/select";
@@ -8,12 +7,9 @@ import { processEventTickets } from "./dbOperations/processEventTickets";
 export const syncAllEvents = async () => {
   try {
     const contentful = contentfulService();
-    const contentfulEvents = await contentful.getEventsWithoutDB();
-    const { upcomingEvents, pastEvents } = sortEventsByTime(contentfulEvents);
+    const upcomingEvents = await contentful.getUpcomingEventsWithoutDB();
 
-    console.log(
-      `Syncing ${upcomingEvents.length} upcoming events, skipping ${pastEvents.length} past events`
-    );
+    console.log(`Syncing ${upcomingEvents.length} upcoming events`);
 
     const syncResults = {
       eventsCreated: 0,
